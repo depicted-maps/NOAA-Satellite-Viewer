@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NOAA GOES-19 Band 13 v1.00.9 — Existing GIF layout</title><style>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NOAA GOES-19 Band 13 v1.00.10 — Existing GIF layout</title><style>
 :root { --bg:#002033; --menu-space:56px; --footer-mask-source-height:28px; --emblem-protect-center-x:42px; --emblem-protect-center-y:948px; --emblem-protect-radius:30px; }
 * {box-sizing:border-box} html,body {margin:0;width:100%;min-height:100%;background:var(--bg);color:white;font-family:Arial,Helvetica,sans-serif;overflow-x:hidden}
 .viewport {position:relative;width:100%;min-height:100vh;overflow:hidden;background:var(--bg);touch-action:pan-y pinch-zoom;user-select:none}
@@ -12,7 +12,7 @@
 .source-footer-mask {position:absolute;bottom:0;left:0;width:100%;height:0;overflow:visible;pointer-events:none;z-index:5;background:transparent}
 .source-footer-mask path {fill:var(--bg);fill-rule:evenodd}
 .emblem-foreground {position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:6;clip-path:circle(var(--emblem-foreground-radius,0px) at var(--emblem-foreground-x,0px) var(--emblem-foreground-y,0px))}
-.band-info {position:absolute;left:0;width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:18px;padding:5px 16px;background:var(--bg);text-align:center;flex-wrap:wrap}
+.band-info {position:absolute;left:0;width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;align-content:center;gap:18px;padding:3px 16px;background:transparent;text-align:center;flex-wrap:wrap;z-index:7;pointer-events:none}
 .legend-stack {display:flex;flex-direction:column;align-items:center;gap:2px;max-width:100%;flex:0 1 300px}
 .band-legend-title {font-size:10px;font-weight:bold;margin:0;line-height:1.15}
 .band-legend {display:block;width:100%;height:auto;max-width:300px}
@@ -81,12 +81,17 @@
       const rootStyle = getComputedStyle(document.documentElement);
       const frameWidth = vw;
       const frameHeight = frameWidth / aspect;
-      const ribbonHeight = Math.ceil(bandInfo.getBoundingClientRect().height);
+      // Measure natural footer contents without retaining a previous forced height.
+      bandInfo.style.height = 'auto';
+      const sourceHeightForMask = mainLoop.naturalHeight || 1000;
+      const sourceMaskRows = parseFloat(rootStyle.getPropertyValue('--footer-mask-source-height')) || 28;
+      const ribbonHeight = Math.ceil(Math.max(bandInfo.getBoundingClientRect().height, frameHeight * sourceMaskRows / sourceHeightForMask));
+      bandInfo.style.height = `${ribbonHeight}px`;
       const frameTop = ribbonHeight;
       const frameLeft = 0;
-      viewport.style.height = `${Math.max(window.innerHeight, frameTop + frameHeight + ribbonHeight)}px`;
+      viewport.style.height = `${Math.max(window.innerHeight, frameTop + frameHeight)}px`;
       headerFrame.style.height = `${ribbonHeight}px`;
-      bandInfo.style.top = `${frameTop + frameHeight}px`;
+      bandInfo.style.top = `${frameTop + frameHeight - ribbonHeight}px`;
       imageBounds = {left: frameLeft, top: frameTop, width: frameWidth, height: frameHeight};
       Object.assign(imageFrame.style, {left: '0px', top: `${frameTop}px`, width: `${frameWidth}px`, height: `${frameHeight}px`});
       // Crop only the original NOAA raster caption; keep its aspect ratio.
@@ -100,7 +105,7 @@
       const protectX = parseFloat(rootStyle.getPropertyValue('--emblem-protect-center-x')) || 52;
       const protectY = parseFloat(rootStyle.getPropertyValue('--emblem-protect-center-y')) || 972;
       const protectRadius = (parseFloat(rootStyle.getPropertyValue('--emblem-protect-radius')) || 42) + 2;
-      const footerHeight = Math.max(0, frameHeight * maskSourceHeight / sourceHeight - 3);
+      const footerHeight = ribbonHeight;
       const emblemX = protectX / sourceWidth * frameWidth;
       const emblemY = protectY / sourceHeight * frameHeight;
       // Tighten the visible roundel edge instead of widening or offsetting the cutout.
@@ -154,6 +159,7 @@
       const atDefaultView = Math.abs(scale - 1) < 0.00001;
       document.querySelector('.source-footer-mask').style.display = atDefaultView ? 'block' : 'none';
       emblemForeground.style.display = atDefaultView ? 'block' : 'none';
+      bandInfo.style.background = atDefaultView ? 'transparent' : 'var(--bg)';
     }
 
     function resetView() {
