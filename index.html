@@ -1,10 +1,10 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NOAA GOES-19 Band 13 v1.00.8 — Existing GIF layout</title><style>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NOAA GOES-19 Band 13 v1.00.9 — Existing GIF layout</title><style>
 :root { --bg:#002033; --menu-space:56px; --footer-mask-source-height:28px; --emblem-protect-center-x:42px; --emblem-protect-center-y:948px; --emblem-protect-radius:30px; }
 * {box-sizing:border-box} html,body {margin:0;width:100%;min-height:100%;background:var(--bg);color:white;font-family:Arial,Helvetica,sans-serif;overflow-x:hidden}
 .viewport {position:relative;width:100%;min-height:100vh;overflow:hidden;background:var(--bg);touch-action:pan-y pinch-zoom;user-select:none}
 .header-frame {position:absolute;top:0;left:0;width:100%;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:0 var(--menu-space);pointer-events:none;z-index:16}
 .stamp-bar {position:relative;width:min(100%,1150px);height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.stamp-inner {position:relative;width:100%;overflow:hidden;background:white;border-top:3px solid white}
+.stamp-inner {position:relative;width:100%;overflow:hidden;background:white;box-shadow:0 -3px 0 white,0 3px 0 white}
 .stamp-gif {position:absolute;bottom:0;left:0;width:100%;height:auto;display:block;pointer-events:none}
 .image-frame {position:absolute;overflow:hidden;background:var(--bg);cursor:grab}
 .image-frame.dragging {cursor:grabbing}
@@ -91,7 +91,7 @@
       Object.assign(imageFrame.style, {left: '0px', top: `${frameTop}px`, width: `${frameWidth}px`, height: `${frameHeight}px`});
       // Crop only the original NOAA raster caption; keep its aspect ratio.
       const captionWidth = stampBar.clientWidth;
-      stampInner.style.height = `${Math.max(1, captionWidth * 0.019) + 3}px`;
+      stampInner.style.height = `${Math.max(1, captionWidth * 0.019)}px`;
       /* Bottom-only boundary. A straight mask covers the raster footer, while
          the emblem foreground extends across it without any white cutout notch. */
       const sourceWidth = mainLoop.naturalWidth || 1000;
