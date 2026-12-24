@@ -257,14 +257,77 @@
     resizeObserver.observe(bandInfo);
     window.addEventListener('resize', layoutViewer);
 
-    function loadLoop() {
-      const cacheBust = `?cb=${Date.now()}`;
-      const synchronizedUrl = CONFIG.sourceUrl + cacheBust;
-      mainLoop.src = synchronizedUrl;
-      emblemForeground.src = synchronizedUrl;
-      stampGif.src = synchronizedUrl;
+    // GIF delays are stored in hundredths of a second. Preserve all other bytes.
+    function retimeGif(bytes) {
+      const data = new Uint8Array(bytes);
+      if (String.fromCharCode(...data.slice(0, 3)) !== 'GIF') throw Error('Not a GIF');
+      let p = 13, gce = -1;
+      const frames = [];
+      if (data[10] & 128) p += 3 * (2 ** ((data[10] & 7) + 1));
+      function skipBlocks() {
+        while (p < data.length) {
+          const n = data[p++];
+          if (!n) return;
+          p += n;
+        }
+        throw Error('Truncated GIF');
+      }
+      while (p < data.length) {
+        const tag = data[p++];
+        if (tag === 0x3b) break;
+        if (tag === 0x21) {
+          const label = data[p++];
+          if (label === 0xf9 && data[p] === 4) gce = p + 2;
+          if (label === 0x01) gce = -1;
+          skipBlocks();
+        } else if (tag === 0x2c) {
+          if (p + 9 > data.length) throw Error('Truncated image descriptor');
+          const flags = data[p + 8];
+          p += 9;
+          if (flags & 128) p += 3 * (2 ** ((flags & 7) + 1));
+          p++; // LZW minimum code size
+          skipBlocks();
+          frames.push(gce);
+          gce = -1;
+        } else throw Error('Unexpected GIF block');
+      }
+      if (frames.length < 2 || frames[0] < 0 || frames.at(-1) < 0) throw Error('Missing frame delays');
+      for (const offset of [frames[0], frames.at(-1)]) {
+        data[offset] = 250;
+        data[offset + 1] = 0;
+      }
+      return data;
+    }
+
+    let activeBlobUrl = null;
+    let refreshSerial = 0;
+    async function loadLoop() {
+      const serial = ++refreshSerial;
+      const synchronizedUrl = CONFIG.sourceUrl + `?cb=${Date.now()}`;
+      let nextUrl = synchronizedUrl;
+      let nextBlob = null;
+      try {
+        const response = await fetch(synchronizedUrl, {mode: 'cors'});
+        if (!response.ok) throw Error(`HTTP ${response.status}`);
+        const bytes = retimeGif(await response.arrayBuffer());
+        nextBlob = URL.createObjectURL(new Blob([bytes], {type: 'image/gif'}));
+        nextUrl = nextBlob;
+      } catch (error) {
+        // Preserve the original live viewer if NOAA blocks cross-origin reads.
+        console.warn('Endpoint pauses unavailable; using original NOAA GIF.', error);
+      }
+      if (serial !== refreshSerial) {
+        if (nextBlob) URL.revokeObjectURL(nextBlob);
+        return;
+      }
+      const oldBlob = activeBlobUrl;
+      activeBlobUrl = nextBlob;
       status.style.display = 'block';
       status.textContent = 'Loading NOAA loop…';
+      mainLoop.src = nextUrl;
+      emblemForeground.src = nextUrl;
+      stampGif.src = nextUrl;
+      if (oldBlob) URL.revokeObjectURL(oldBlob);
     }
 
     mainLoop.addEventListener('load', () => {
